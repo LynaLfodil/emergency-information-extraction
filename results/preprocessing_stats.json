@@ -1,0 +1,19 @@
+{
+  "train": {
+    "initial_rows": 53531,
+    "within_split_duplicates_removed": 0,
+    "final_rows": 53524,
+    "cross_split_leaks_removed": 7
+  },
+  "dev": {
+    "initial_rows": 7793,
+    "within_split_duplicates_removed": 1,
+    "final_rows": 7792,
+    "dev_test_leaks_removed": 0
+  },
+  "test": {
+    "initial_rows": 15160,
+    "within_split_duplicates_removed": 1,
+    "final_rows": 15159
+  }
+}
