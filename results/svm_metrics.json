@@ -1,0 +1,122 @@
+{
+  "model": "TF-IDF (Word 1-2 + Char 3-5) + Linear SVM",
+  "best_C": 0.25,
+  "class_weight": "balanced",
+  "random_state": 42,
+  "feature_count": 200000,
+  "tuning_dev": [
+    {
+      "C": 0.25,
+      "accuracy": 0.7536,
+      "macro_precision": 0.7302,
+      "macro_recall": 0.7321,
+      "macro_f1": 0.7291,
+      "weighted_f1": 0.7515
+    },
+    {
+      "C": 0.5,
+      "accuracy": 0.7436,
+      "macro_precision": 0.7242,
+      "macro_recall": 0.7179,
+      "macro_f1": 0.7194,
+      "weighted_f1": 0.7414
+    },
+    {
+      "C": 1.0,
+      "accuracy": 0.7374,
+      "macro_precision": 0.7179,
+      "macro_recall": 0.7082,
+      "macro_f1": 0.7119,
+      "weighted_f1": 0.7348
+    }
+  ],
+  "dev": {
+    "accuracy": 0.7536,
+    "macro_precision": 0.7302,
+    "macro_recall": 0.7321,
+    "macro_f1": 0.7291,
+    "weighted_f1": 0.7515
+  },
+  "test": {
+    "accuracy": 0.7541,
+    "macro_precision": 0.719,
+    "macro_recall": 0.7447,
+    "macro_f1": 0.7303,
+    "weighted_f1": 0.7515
+  },
+  "test_classification_report": {
+    "caution_and_advice": {
+      "precision": 0.6546572934973638,
+      "recall": 0.6962616822429907,
+      "f1-score": 0.6748188405797102,
+      "support": 1070.0
+    },
+    "displaced_people_and_evacuations": {
+      "precision": 0.8283752860411899,
+      "recall": 0.9164556962025316,
+      "f1-score": 0.8701923076923077,
+      "support": 790.0
+    },
+    "infrastructure_and_utility_damage": {
+      "precision": 0.7703788748564868,
+      "recall": 0.8299319727891157,
+      "f1-score": 0.7990473355165227,
+      "support": 1617.0
+    },
+    "injured_or_dead_people": {
+      "precision": 0.8783518639633747,
+      "recall": 0.9281271596406357,
+      "f1-score": 0.9025537634408602,
+      "support": 1447.0
+    },
+    "missing_or_found_people": {
+      "precision": 0.6973684210526315,
+      "recall": 0.7361111111111112,
+      "f1-score": 0.7162162162162162,
+      "support": 72.0
+    },
+    "not_humanitarian": {
+      "precision": 0.5749049429657794,
+      "recall": 0.6072289156626506,
+      "f1-score": 0.590625,
+      "support": 1245.0
+    },
+    "other_relevant_information": {
+      "precision": 0.58948432760364,
+      "recall": 0.48442044038221854,
+      "f1-score": 0.5318129988597492,
+      "support": 2407.0
+    },
+    "requests_or_urgent_needs": {
+      "precision": 0.5072463768115942,
+      "recall": 0.6046065259117083,
+      "f1-score": 0.5516637478108581,
+      "support": 521.0
+    },
+    "rescue_volunteering_or_donation_effort": {
+      "precision": 0.8504872830995959,
+      "recall": 0.8482693219535324,
+      "f1-score": 0.8493768545994065,
+      "support": 4218.0
+    },
+    "sympathy_and_support": {
+      "precision": 0.8391899940440739,
+      "recall": 0.7951467268623025,
+      "f1-score": 0.8165749058243987,
+      "support": 1772.0
+    },
+    "accuracy": 0.7540734876970776,
+    "macro avg": {
+      "precision": 0.719044466393573,
+      "recall": 0.7446559552758798,
+      "f1-score": 0.7302881970540029,
+      "support": 15159.0
+    },
+    "weighted avg": {
+      "precision": 0.7517058458039345,
+      "recall": 0.7540734876970776,
+      "f1-score": 0.7514738187861949,
+      "support": 15159.0
+    }
+  }
+}
