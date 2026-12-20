@@ -1,0 +1,2 @@
+Model,Accuracy,Macro-F1,Weighted-F1
+TF-IDF + Linear SVM,0.7362,0.7101,0.7333
