@@ -1,0 +1,88 @@
+% ============================================================================
+% MEMBER 2 PAPER CONTRIBUTIONS (ACL STYLE)
+% Sections:
+%   1. Related Work (Classical ML & Early Deep Learning for Crisis Tweets)
+%   2. Preprocessing Methodology
+%   3. Baseline & DistilBERT Methodology
+% Required packages in main.tex: \usepackage{booktabs}, \usepackage{amsmath}
+% ============================================================================
+
+\subsection{Classical Machine Learning and Early Deep Learning for Crisis Tweets}
+\label{sec:rw_classical_early_dl}
+
+Early computational approaches to crisis informatics relied on classical supervised machine learning paired with lexical feature engineering. A foundational operational milestone in this area is AIDR (Artificial Intelligence for Disaster Response) \citep{imran2014aidr}, a real-time platform that combines crowdsourced human annotation with online supervised classifiers trained on unigram and bigram features to filter disaster-related microblogs, achieving up to 80\% AUC during the 2013 Pakistan earthquake. While effective for rapid deployment, bag-of-words and hand-crafted feature pipelines suffer from vocabulary sparsity, informal spelling, and poor generalization across distinct disaster events.
+
+To overcome manual feature engineering, subsequent studies introduced early deep learning architectures for crisis information extraction. \citet{caragea2016identifying} applied Convolutional Neural Networks (CNNs) to detect informative messages across multiple flooding disasters, demonstrating consistent gains over traditional bag-of-words and $n$-gram baselines. Extending this paradigm to both binary and multi-class humanitarian classification, \citet{nguyen2017robust} proposed a CNN architecture that automatically captures salient local $n$-gram patterns over distributed word representations. Their model outperformed strong non-neural classifiers by up to 7.5 absolute accuracy points on in-event data and introduced domain adaptation strategies to leverage out-of-event crisis data during the critical early hours of a disaster when labeled in-event tweets are scarce.
+
+Direct empirical comparisons further clarified the trade-offs between statistical and neural paradigms. \citet{neppalli2018deep} systematically evaluated Naive Bayes classifiers equipped with carefully engineered lexical and crisis-specific features against deep neural networks on disaster tweet identification, confirming that CNN-based architectures outperform traditional classifiers in capturing noisy crisis semantics. Collectively, these studies motivate our experimental progression on HumAID \citep{alam2021humaid}: we first establish a strong, domain-adapted lexical baseline combining word and character $n$-grams with a class-weighted Linear SVM, and then transition to lightweight contextual Transformers (DistilBERT; \citealp{sanh2019distilbert}) before comparing against larger domain-adapted Transformers.
+
+\subsection{Text Preprocessing Methodology}
+\label{sec:preprocessing}
+
+Crisis-related tweets contain substantial platform-specific noise, including shortened links, user handles, concatenated hashtags, retweet markers, HTML escape sequences, and encoding artifacts. At the same time, aggressive normalization techniques commonly used in classical NLP—such as stopword removal, stemming, or stripping punctuation—can degrade the performance of contextual Transformer encoders that rely on syntactic structure and function words (e.g., negation and prepositions) to distinguish humanitarian categories. We therefore design a unified, lightweight preprocessing pipeline shared across all models (Linear SVM, DistilBERT, BERTweet, and RoBERTa) to guarantee a fair, controlled comparison:
+
+\begin{enumerate}
+    \item \textbf{HTML and Encoding Cleanup:} HTML entities (e.g., \texttt{\&amp;}, \texttt{\&gt;}) are unescaped to their standard characters, and corrupted Unicode replacement characters (\texttt{U+FFFD}) identified during exploratory analysis are removed.
+    \item \textbf{Placeholder Normalization:} All URLs (\texttt{http://}, \texttt{https://}, \texttt{www.}) are replaced with the token \texttt{HTTPURL}, and user mentions (\texttt{@username}) are replaced with \texttt{@USER}. This convention removes high-cardinality noise while matching the exact pre-training normalization expected by BERTweet \citep{nguyen2020bertweet}.
+    \item \textbf{Hashtag Normalization:} The leading \texttt{\#} symbol is stripped, underscores are converted to spaces, and CamelCase compounds are segmented into individual words (e.g., \texttt{\#HurricaneFlorence} $\rightarrow$ \texttt{Hurricane Florence}), preserving disaster-critical lexical cues for both TF-IDF and subword tokenizers.
+    \item \textbf{Retweet Prefix Stripping and Whitespace Normalization:} Leading retweet prefixes (\texttt{RT @USER:}) and standalone \texttt{RT} markers are removed, and redundant whitespace is collapsed. Crucially, \textbf{stopwords, casing, and punctuation are preserved} to maintain full syntactic context for Transformer models.
+    \item \textbf{Deduplication and Cross-Split Leakage Removal:} Exploratory inspection of the 76,484 raw tweets across the 19 HumAID disaster events (10 active humanitarian categories; excluding the non-actionable \texttt{dont\_know\_cant\_judge} class) revealed both within-split duplicates and identical tweet texts shared across splits. After text normalization, we remove exact duplicates within each split and eliminate any training instance whose cleaned text appears in the validation or test splits to prevent evaluation leakage.
+\end{enumerate}
+
+Table~\ref{tab:preprocessing_stats} summarizes the impact of deduplication and leakage removal across all three splits, yielding a final clean corpus of 76,475 unique tweets.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Split} & \textbf{Initial} & \textbf{Removed} & \textbf{Final} \\
+\midrule
+Train & 53,531 & 7\textsuperscript{\dag} & 53,524 \\
+Dev   &  7,793 & 1\textsuperscript{*}    &  7,792 \\
+Test  & 15,160 & 1\textsuperscript{*}    & 15,159 \\
+\midrule
+\textbf{Total} & \textbf{76,484} & \textbf{9} & \textbf{76,475} \\
+\bottomrule
+\end{tabular}
+\caption{HumAID dataset sizes before and after preprocessing and deduplication. \textsuperscript{\dag}Cross-split leakage tweets removed from training because their cleaned text appeared in dev/test; \textsuperscript{*}exact within-split duplicate texts removed.}
+\label{tab:preprocessing_stats}
+\end{table}
+
+\subsection{Classical Baseline and DistilBERT Methodology}
+\label{sec:baseline_methodology}
+
+A core challenge of the HumAID benchmark is severe class imbalance: in the training split, the largest category (\texttt{rescue\_volunteering\_or\_donation\_effort}, 27.82\%) outnumbers the rarest actionable category (\texttt{missing\_or\_found\_people}, 0.47\%, $n=250$) by a ratio of $59.56{:}1$. To prevent classifiers from optimizing overall accuracy at the expense of rare, life-critical categories, both of our models incorporate inverse class-frequency weighting computed exclusively on the training set:
+\begin{equation}
+    w_c = \frac{N}{K \cdot N_c},
+    \label{eq:class_weights}
+\end{equation}
+where $N = 53{,}524$ is the total number of training tweets, $K = 10$ is the number of humanitarian categories, and $N_c$ is the training count of class $c$. Under this formulation, weights range from $w_c = 0.3595$ for the majority class to $w_c = 21.4096$ for \texttt{missing\_or\_found\_people}.
+
+\paragraph{TF-IDF (Word + Character $n$-grams) + Linear SVM.}
+As our classical machine learning baseline, we construct a combined sparse feature representation using a \texttt{FeatureUnion} of two sublinear TF-IDF vectorizers:
+\begin{itemize}
+    \item \textbf{Word $n$-grams:} unigrams and bigrams ($n \in [1, 2]$), minimum document frequency $\text{min\_df}=2$, capped at $100{,}000$ features with sublinear term-frequency scaling ($1 + \log(\text{tf})$).
+    \item \textbf{Character $n$-grams:} word-boundary character $n$-grams (\texttt{char\_wb}, $n \in [3, 5]$), $\text{min\_df}=3$, capped at $100{,}000$ features with sublinear TF scaling. Character $n$-grams add robustness to Twitter misspellings, morphological variants, and informal crisis abbreviations.
+\end{itemize}
+The concatenated $200{,}000$-dimensional TF-IDF representation is fed into a Linear Support Vector Machine (\texttt{LinearSVC}) with balanced class weights (\texttt{class\_weight="balanced"}) and fixed random seed $42$. We tune the regularization parameter $C \in \{0.25, 0.5, 1.0\}$ on the validation set using Macro-F1 as the selection criterion. Stronger regularization ($C=0.25$) achieved the highest validation Macro-F1 ($0.7291$, vs.\ $0.7194$ for $C=0.5$ and $0.7119$ for $C=1.0$) and was selected for final test evaluation. For downstream priority ranking and dashboard integration, raw SVM decision margins are converted to calibrated confidence scores via a softmax projection.
+
+\paragraph{Fine-Tuned DistilBERT with Weighted Cross-Entropy.}
+To bridge classical lexical models and full-scale Transformers while maintaining low inference latency for real-time disaster response, we fine-tune \texttt{distilbert-base-uncased} \citep{sanh2019distilbert}, a 6-layer distilled encoder that retains 97\% of BERT's language understanding with 40\% fewer parameters. Following our exploratory length analysis (mean length $22.1$ words; maximum $96$ words), sequences are tokenized with dynamic padding and truncated at a maximum length of $128$ tokens. To address class imbalance during backpropagation, we override the standard loss with a weighted multi-class cross-entropy objective using the exact class weights $w_c$ from Equation~(\ref{eq:class_weights}). The model is trained on a Tesla T4 GPU (FP16 mixed precision) for 4 epochs using AdamW with a learning rate of $3\times10^{-5}$, linear warmup over the first 10\% of steps (669 out of 6,692 total steps), weight decay $0.01$, training batch size $32$, and fixed random seed $42$. Model checkpoints are evaluated after each epoch, retaining the checkpoint maximizing validation Macro-F1 (achieved at epoch 4 with Dev Macro-F1 $= 0.7458$).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{M-P} & \textbf{M-R} & \textbf{M-F1} \\
+\midrule
+TF-IDF + Linear SVM & 0.7541 & 0.7190 & 0.7447 & 0.7303 \\
+DistilBERT (weighted) & \textbf{0.7663} & \textbf{0.7328} & \textbf{0.7761} & \textbf{0.7511} \\
+\bottomrule
+\end{tabular}
+\caption{Test set ($n=15{,}159$) performance of Member~2 baseline and distilled Transformer models. Metrics report Accuracy (Acc.), Macro Precision (M-P), Macro Recall (M-R), and Macro-F1 (M-F1). Weighted-F1 reaches 0.7515 for Linear SVM and 0.7634 for DistilBERT.}
+\label{tab:member2_baselines}
+\end{table}
+
+As summarized in Table~\ref{tab:member2_baselines}, combining word and character TF-IDF with a balanced Linear SVM already establishes a competitive baseline ($0.7541$ accuracy, $0.7303$ Macro-F1). Fine-tuning DistilBERT with weighted cross-entropy improves every aggregate metric ($+1.22$ accuracy points and $+2.08$ Macro-F1 points), with particularly pronounced gains on rare and high-urgency classes such as \texttt{missing\_or\_found\_people} ($0.7162 \rightarrow 0.7843$ F1) and \texttt{requests\_or\_urgent\_needs} ($0.5517 \rightarrow 0.5868$ F1).
