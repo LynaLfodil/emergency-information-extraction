@@ -1,12 +1,14 @@
 pandas
 numpy
 scikit-learn
+joblib
 matplotlib
 seaborn
 datasets
 transformers
 torch
 accelerate
+emoji
 streamlit
 jupyterlab
 ipykernel
