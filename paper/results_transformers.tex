@@ -1,0 +1,79 @@
+\section{Results: BERTweet and RoBERTa}
+\label{sec:results-transformers}
+
+\paragraph{Hyperparameter search.}
+All 12 configurations reached a development Macro-F1 between 0.754 and 0.764 for BERTweet and between 0.757 and 0.769 for RoBERTa, so the model was not sensitive to these settings. Table~\ref{tab:hp} shows the mean over the configurations that share a value. A learning rate of $5\times10^{-5}$ and four epochs were slightly worse for both models, and a length of 64 was as good as 128. Both models ended up with the same best configuration: learning rate $2\times10^{-5}$, length 64 and 3 epochs. For RoBERTa, a second configuration tied it at 0.7691, and the code kept the first. Since changing only the seed moved the development score of the chosen BERTweet configuration between 0.754 and 0.767, the ranking of close configurations should not be over-interpreted.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+ & \textbf{Value} & \textbf{BERTweet} & \textbf{RoBERTa} \\
+\midrule
+Learning rate & $2\times10^{-5}$ & .760 & .767 \\
+ & $3\times10^{-5}$ & .761 & .765 \\
+ & $5\times10^{-5}$ & .757 & .761 \\
+Length & 64 & .760 & .765 \\
+ & 128 & .759 & .764 \\
+Epochs & 3 & .760 & .767 \\
+ & 4 & .758 & .761 \\
+\bottomrule
+\end{tabular}
+\caption{Mean development Macro-F1 over the configurations that share a value (seed 42).}
+\label{tab:hp}
+\end{table}
+
+\paragraph{Test results.}
+Table~\ref{tab:final} gives the test results of the best configuration, averaged over three seeds. The two models are practically tied. RoBERTa is higher by about 0.001 Macro-F1, which is smaller than the variation between seeds (standard deviation up to 0.002), so we cannot call either model better. In this experiment, the tweet-specific pretraining of BERTweet gave no clear advantage over RoBERTa.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{BERTweet} & \textbf{RoBERTa} \\
+\midrule
+Accuracy & .7885 $\pm$ .0011 & .7889 $\pm$ .0008 \\
+Macro precision & .7699 $\pm$ .0009 & .7700 $\pm$ .0043 \\
+Macro recall & .7683 $\pm$ .0020 & .7702 $\pm$ .0021 \\
+Macro-F1 & .7679 $\pm$ .0006 & .7688 $\pm$ .0021 \\
+Weighted F1 & .7832 $\pm$ .0017 & .7836 $\pm$ .0011 \\
+\bottomrule
+\end{tabular}
+\caption{Test results (mean $\pm$ standard deviation over 3 seeds).}
+\label{tab:final}
+\end{table}
+
+\paragraph{Per-class analysis.}
+Table~\ref{tab:perclass} shows that both models find the same categories easy and hard; the largest difference between them is 0.016 F1. The easiest categories have distinctive vocabulary: injured or dead people, displaced people and evacuations, and rescue or donation efforts. The hardest are \textit{other relevant information} (F1 0.56 to 0.57), \textit{not humanitarian} (0.62) and \textit{requests or urgent needs} (0.62).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrcc}
+\toprule
+\textbf{Category} & \textbf{Test} & \textbf{BERTweet} & \textbf{RoBERTa} \\
+\midrule
+Injured or dead people & 1447 & .934 & .930 \\
+Displaced people, evacuations & 790 & .895 & .891 \\
+Rescue, volunteering, donation & 4218 & .882 & .881 \\
+Sympathy and support & 1772 & .842 & .844 \\
+Infrastructure, utility damage & 1617 & .822 & .822 \\
+Missing or found people & 72 & .786 & .802 \\
+Caution and advice & 1070 & .714 & .709 \\
+Not humanitarian & 1245 & .623 & .623 \\
+Requests or urgent needs & 521 & .618 & .615 \\
+Other relevant information & 2407 & .563 & .571 \\
+\bottomrule
+\end{tabular}
+\caption{Test F1 per category (mean over 3 seeds), with the number of test tweets.}
+\label{tab:perclass}
+\end{table}
+
+The confusion matrices (seed 42) show where the errors come from. \textit{Other relevant information} is a catch-all category that overlaps with many others. About a quarter of the \textit{not humanitarian} tweets were predicted as it (311 of 1,245 for BERTweet, 308 for RoBERTa), and it was often confused with rescue or donation efforts (293 and 306 of 2,407 tweets) and with \textit{not humanitarian} (281 and 248). \textit{Requests or urgent needs}, the category most important for prioritization, is rare (about 3\% of the data), and roughly a quarter of its test tweets were predicted as rescue, volunteering or donation (129 of 521 for BERTweet, 120 for RoBERTa), probably because both kinds of tweet mention aid. The small category \textit{missing or found people} reached 0.79 to 0.80 F1, but its test set has only 72 tweets, so this score is unstable.
+
+\input{results_detailed.tex}
+
+\paragraph{Limitations.}
+All 19 events appear in the training, development and test splits, so these results do not show how well the models handle a disaster they have not seen. The data is English only, and each result comes from three seeds.

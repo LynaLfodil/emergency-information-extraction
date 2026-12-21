@@ -1,0 +1,23 @@
+\section{Transformer Methodology}
+\label{sec:transformers}
+
+\paragraph{Task formulation.}
+We treat humanitarian information extraction as single-label, ten-class text classification. Given a tweet $x$, a model predicts one humanitarian category $y \in \{1,\dots,10\}$, such as \textit{requests or urgent needs} or \textit{injured or dead people}.
+
+\paragraph{Pretrained encoders.}
+We fine-tune two pretrained Transformer encoders. Both have the same 12-layer architecture with hidden size 768 and 12 attention heads, and both are pretrained with masked language modeling. They differ in their pretraining data.
+
+\emph{RoBERTa-base} \citep{liu2019} is an optimized version of BERT \citep{devlin2019}. It removes the next-sentence-prediction objective, uses dynamic masking, trains with larger batches on much more text (160\,GB), and uses a byte-level BPE vocabulary of 50k units.
+
+\emph{BERTweet-base} \citep{nguyen2020} keeps the BERT-base configuration and the RoBERTa pretraining procedure, but is pretrained from scratch on about 850M English tweets (80\,GB). Its vocabulary is built from tweets, so informal spelling, hashtags and mentions are handled better than by encoders trained on Wikipedia and books. In the original paper it outperformed RoBERTa-base on three tweet-based tasks.
+
+DistilBERT \citep{sanh2019}, a smaller encoder produced by knowledge distillation, is the compact model in our team's comparison.
+
+\paragraph{Classification model.}
+For each encoder we use the standard sequence-classification head of the Hugging Face Transformers library \citep{wolf2020}. The final hidden state of the first token (\texttt{<s>}) is passed through dropout, a dense layer with $\tanh$, dropout, and a linear layer that outputs ten logits. The head is initialized randomly, and all encoder weights are updated during fine-tuning. The training loss is the unweighted cross-entropy loss, so the class imbalance is handled by choosing Macro-F1 as the main metric rather than by reweighting.
+
+\paragraph{Input representation.}
+Both models read the same text, the cleaned tweet (Section~\ref{sec:setup-data}). Texts are tokenized with each model's own tokenizer, truncated to a maximum length $L$, and padded dynamically to the longest tweet in each batch. We used the tokenizers' default settings, so BERTweet's optional built-in normalization was not applied.
+
+\paragraph{Optimization.}
+We use AdamW \citep{loshchilov2019} with weight decay 0.01 (not applied to biases and layer-normalization weights). The learning rate rises linearly during the first 10\% of the steps and then decays linearly to zero. We clip gradients to norm 1.0 and train with mixed-precision (fp16) arithmetic \citep{micikevicius2018}. After each epoch the model is scored on the development set, and the epoch with the highest development Macro-F1 is kept as the final model.

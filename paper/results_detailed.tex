@@ -1,0 +1,79 @@
+\paragraph{Detailed results.}
+Table~\ref{tab:allexp} lists every hyperparameter experiment, Table~\ref{tab:perseed} gives the result of each final run, Table~\ref{tab:pcfull} adds precision and recall for each category, and Figure~\ref{fig:conf} shows the confusion matrices.
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabular}{ccc|cc|cc}
+\toprule
+ & & & \multicolumn{2}{c|}{\textbf{BERTweet}} & \multicolumn{2}{c}{\textbf{RoBERTa}} \\
+\textbf{LR} & \textbf{Length} & \textbf{Epochs} & Macro-F1 & Acc. & Macro-F1 & Acc. \\
+\midrule
+$2\times10^{-5}$ & 64 & 3 & \textbf{0.7642} & 0.7848 & \textbf{0.7691} & 0.7827 \\
+$2\times10^{-5}$ & 64 & 4 & 0.7596 & 0.7814 & 0.7639 & 0.7785 \\
+$2\times10^{-5}$ & 128 & 3 & 0.7575 & 0.7820 & 0.7679 & 0.7840 \\
+$2\times10^{-5}$ & 128 & 4 & 0.7584 & 0.7811 & 0.7650 & 0.7813 \\
+$3\times10^{-5}$ & 64 & 3 & 0.7596 & 0.7805 & 0.7691 & 0.7861 \\
+$3\times10^{-5}$ & 64 & 4 & 0.7631 & 0.7811 & 0.7612 & 0.7799 \\
+$3\times10^{-5}$ & 128 & 3 & 0.7614 & 0.7826 & 0.7690 & 0.7848 \\
+$3\times10^{-5}$ & 128 & 4 & 0.7595 & 0.7816 & 0.7589 & 0.7768 \\
+$5\times10^{-5}$ & 64 & 3 & 0.7578 & 0.7795 & 0.7670 & 0.7838 \\
+$5\times10^{-5}$ & 64 & 4 & 0.7542 & 0.7743 & 0.7567 & 0.7750 \\
+$5\times10^{-5}$ & 128 & 3 & 0.7617 & 0.7793 & 0.7590 & 0.7802 \\
+$5\times10^{-5}$ & 128 & 4 & 0.7556 & 0.7732 & 0.7614 & 0.7818 \\
+\bottomrule
+\end{tabular}
+\caption{All 12 hyperparameter experiments per model: development scores (seed 42, batch size 32). The best Macro-F1 of each model is in bold.}
+\label{tab:allexp}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Model} & \textbf{Seed} & Dev Macro-F1 & Test Acc. & Macro P & Macro R & Macro-F1 & Weighted F1 \\
+\midrule
+BERTweet & 42 & 0.7642 & 0.7892 & 0.7706 & 0.7671 & 0.7680 & 0.7848 \\
+BERTweet & 123 & 0.7541 & 0.7872 & 0.7702 & 0.7671 & 0.7673 & 0.7813 \\
+BERTweet & 2024 & 0.7671 & 0.7891 & 0.7688 & 0.7706 & 0.7684 & 0.7834 \\
+\midrule
+RoBERTa & 42 & 0.7691 & 0.7898 & 0.7716 & 0.7719 & 0.7707 & 0.7849 \\
+RoBERTa & 123 & 0.7663 & 0.7882 & 0.7732 & 0.7679 & 0.7693 & 0.7828 \\
+RoBERTa & 2024 & 0.7629 & 0.7888 & 0.7651 & 0.7708 & 0.7665 & 0.7832 \\
+\bottomrule
+\end{tabular}
+\caption{Results of each final run (lr $2\times10^{-5}$, length 64, 3 epochs).}
+\label{tab:perseed}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabular}{lr|ccc|ccc}
+\toprule
+ & & \multicolumn{3}{c|}{\textbf{BERTweet}} & \multicolumn{3}{c}{\textbf{RoBERTa}} \\
+\textbf{Category} & \textbf{Test} & P & R & F1 & P & R & F1 \\
+\midrule
+Injured or dead people & 1447 & 0.916 & 0.952 & 0.934 & 0.914 & 0.947 & 0.930 \\
+Displaced people, evacuations & 790 & 0.868 & 0.924 & 0.895 & 0.864 & 0.920 & 0.891 \\
+Rescue, volunteering, donation & 4218 & 0.849 & 0.917 & 0.882 & 0.847 & 0.919 & 0.881 \\
+Sympathy and support & 1772 & 0.853 & 0.831 & 0.842 & 0.857 & 0.831 & 0.844 \\
+Infrastructure, utility damage & 1617 & 0.791 & 0.856 & 0.822 & 0.790 & 0.857 & 0.822 \\
+Missing or found people & 72 & 0.799 & 0.773 & 0.786 & 0.809 & 0.796 & 0.802 \\
+Caution and advice & 1070 & 0.709 & 0.719 & 0.714 & 0.701 & 0.718 & 0.709 \\
+Not humanitarian & 1245 & 0.653 & 0.596 & 0.623 & 0.662 & 0.588 & 0.623 \\
+Requests or urgent needs & 521 & 0.640 & 0.598 & 0.618 & 0.626 & 0.605 & 0.615 \\
+Other relevant information & 2407 & 0.620 & 0.516 & 0.563 & 0.630 & 0.523 & 0.571 \\
+\bottomrule
+\end{tabular}
+\caption{Test precision (P), recall (R) and F1 per category, mean over 3 seeds.}
+\label{tab:pcfull}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/confusion_seed42.png}
+\caption{Confusion matrices on the test set (seed 42). Each row is the true category and is normalized to sum to 1. The categories are numbered as in the legend.}
+\label{fig:conf}
+\end{figure*}

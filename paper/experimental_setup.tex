@@ -1,0 +1,34 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Data}
+\label{sec:setup-data}
+We use the cleaned version of HumAID \citep{alam2021} that our team shares. It covers 19 disaster events (earthquakes, floods, hurricanes and wildfires from 2016 to 2019), and each tweet carries one of ten humanitarian labels. The data is split into 53,524 training, 7,792 development and 15,159 test tweets, and every event appears in all three splits. The tweets have a mean length of 22.7 words (maximum 96). In the cleaned text, retweet prefixes are removed, many user mentions are replaced by \texttt{@USER}, and hashtag symbols are stripped; capitalization is kept.
+
+The classes are strongly imbalanced. \textit{Rescue, volunteering or donation effort} makes up 27.8\% of the training set and \textit{other relevant information} 15.9\%, while \textit{requests or urgent needs} makes up 3.4\% and \textit{missing or found people} only 0.5\% (250 tweets). Because of this we report Macro-F1 as our main metric, together with accuracy, Macro precision and recall, and weighted F1.
+
+\subsection{Implementation and hardware}
+We implemented the experiments in PyTorch with the Hugging Face Transformers library \citep{wolf2020}, using the public checkpoints \texttt{roberta-base} and \texttt{vinai/bertweet-base}. Training ran on a single NVIDIA T4 GPU (16\,GB) with mixed precision. One training run took 13 to 19 minutes, depending on the number of epochs and the sequence length.
+
+\subsection{Hyperparameter search}
+We searched the grid in Table~\ref{tab:grid} for each model, which gives 12 configurations, with a fixed batch size of 32. Each configuration was trained once with seed 42 and ranked by development Macro-F1. The test set was not used during the search.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Hyperparameter} & \textbf{Values} \\
+\midrule
+Learning rate & $2\times10^{-5}$, $3\times10^{-5}$, $5\times10^{-5}$ \\
+Maximum sequence length & 64, 128 \\
+Epochs & 3, 4 \\
+Batch size & 32 (fixed) \\
+\bottomrule
+\end{tabular}
+\caption{Hyperparameter grid, searched separately for BERTweet and RoBERTa.}
+\label{tab:grid}
+\end{table}
+
+\subsection{Final training and evaluation}
+For each model we took the best configuration by development Macro-F1 and retrained it with three random seeds (42, 123 and 2024). The seed fixes the Python, NumPy and PyTorch random generators, and we also enabled deterministic cuDNN operations. For each seed we restored the best epoch, evaluated once on the test set, and saved the model checkpoint, the per-class scores, the confusion matrix and the predictions. We report the mean and sample standard deviation over the three seeds.
