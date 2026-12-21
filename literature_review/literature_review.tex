@@ -1,0 +1,19 @@
+\section{Literature Review: Transformer Language Models}
+\label{sec:litreview}
+
+This review covers the four papers behind the models used in our project: BERT, RoBERTa, BERTweet and DistilBERT. The last three build on BERT, so we start there.
+
+\subsection{BERT}
+\citet{devlin2019} introduced BERT, a deep bidirectional encoder based on the Transformer architecture. Earlier language models read text in one direction, whereas BERT conditions on both left and right context in all layers. It is pretrained on BooksCorpus and English Wikipedia with two objectives: masked language modeling, where 15\% of the tokens are hidden and must be predicted, and next-sentence prediction. The base model has 12 layers, a hidden size of 768, 12 attention heads and about 110M parameters. For a downstream task, BERT is fine-tuned by adding a small output layer on top of the first-token representation. It reached new state-of-the-art results on eleven NLP tasks. This fine-tuning recipe is the one we follow.
+
+\subsection{RoBERTa}
+\citet{liu2019} argued that BERT was significantly undertrained and replicated it carefully. Their changes are to train longer with larger batches on more data (160\,GB of text), to remove the next-sentence-prediction objective, to train on longer sequences, and to mask tokens dynamically instead of once. They also use a byte-level BPE vocabulary of 50k units. With the same architecture, these changes matched or beat BERT and models published after it on GLUE, SQuAD and RACE. RoBERTa shows that the pretraining procedure matters as much as the architecture.
+
+\subsection{BERTweet}
+Models like BERT and RoBERTa are pretrained on formal text, while tweets contain informal spelling, hashtags, mentions and emojis. \citet{nguyen2020} released BERTweet, the first large public language model pretrained on English tweets. It uses the BERT-base architecture and the RoBERTa pretraining procedure, on a corpus of 850M tweets (16B word tokens, about 80\,GB) collected from 2012 to 2019, plus tweets related to COVID-19. Tweets are normalized by converting user mentions and links to the special tokens \texttt{@USER} and \texttt{HTTPURL}, and emojis to text. BERTweet outperformed RoBERTa-base and XLM-R-base on part-of-speech tagging, named-entity recognition and text classification of tweets. This is why we expected it to suit disaster tweets.
+
+\subsection{DistilBERT}
+\citet{sanh2019} addressed the cost of large models. Using knowledge distillation during pretraining, they trained a student with 6 layers, about 66M parameters, to imitate the BERT-base teacher, using a loss that combines masked language modeling, distillation from the teacher's output probabilities, and a cosine loss on hidden states. DistilBERT is 40\% smaller and 60\% faster than BERT, while keeping about 97\% of its language-understanding performance on GLUE. It is the natural choice when speed or memory is limited, as in a system that must sort large numbers of messages quickly during a disaster.
+
+\subsection{Summary}
+All four models share the same idea of pretraining a Transformer encoder with masked language modeling and then fine-tuning it. They differ in how and on what data they are pretrained (RoBERTa, BERTweet) or in size (DistilBERT). In our project we fine-tune RoBERTa and BERTweet to test whether domain-specific pretraining on tweets helps with humanitarian classification, and DistilBERT is the compact alternative in the team's comparison.
