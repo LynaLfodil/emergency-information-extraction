@@ -5,7 +5,7 @@ joblib
 matplotlib
 seaborn
 datasets
-transformers
+transformers>=4.45,<5
 torch
 accelerate
 emoji
