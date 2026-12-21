@@ -37,3 +37,29 @@ emergency-information-extraction/
 │   ├── evaluate.py                       # Unified evaluation & confusion matrices (Member 4)
 │   └── priority.py                       # High/Normal priority proxy mapping (Member 4)
 └── requirements.txt
+
+# Member 3: Transformer models (BERTweet, RoBERTa)
+
+## Run on Google Colab (free T4 GPU)
+1. Upload `Member_3_Transformers.zip` to the top level of Google Drive.
+2. Open `finetune_bertweet_roberta.ipynb` in Colab and choose Runtime > Change runtime type > T4 GPU.
+3. Run the cells in order. After a disconnect, run them again; finished runs are skipped.
+
+## What happens for each model
+1. Search: lr 2e-5 / 3e-5 / 5e-5 x max length 64 / 128, batch 32 x 3 / 4 epochs (12 runs).
+2. Final: the best setting by dev Macro-F1 is trained with seeds 42, 123, 2024 and tested.
+
+Short on compute? Add `--seeds 42` or `--lrs 2e-5 3e-5`.
+
+## Outputs
+- experiments/*_experiments.csv: hyperparameter search (dev scores)
+- results/*_results.csv: one row per seed (dev and test scores)
+- results/comparison.csv: mean and std per model
+- results/training_logs/: per-epoch logs, per-class scores, confusion matrices, predictions
+- models/<model>/seed_<n>/: saved checkpoints
+
+## Status
+- Fine-tuning done for BERTweet and RoBERTa (12 experiments + 3 seeds each). Results are in experiments/ and results/.
+- Model checkpoints (about 0.5 GB each, 6 in total) are in models/<model>/seed_<n>/ in Google Drive. They are not in this zip because of their size.
+- Paper sections: report/ (methodology, setup, results) and literature_review/literature_review.tex.
+- Still to do: save the 4 paper PDFs in literature_review/ (links in its README).
