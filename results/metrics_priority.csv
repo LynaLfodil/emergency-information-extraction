@@ -1,0 +1,5 @@
+model,Accuracy,High-Precision,High-Recall,Macro-F1,Weighted-F1
+svm,0.9369,0.8023,0.8788,0.8998,0.938
+distilbert,0.9429,0.8098,0.9071,0.91,0.9441
+bertweet,0.9533,0.8656,0.8874,0.9238,0.9535
+roberta,0.952,0.8607,0.8866,0.9219,0.9523

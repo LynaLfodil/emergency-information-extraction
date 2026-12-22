@@ -1,0 +1,11 @@
+,svm,distilbert,bertweet,roberta
+caution_and_advice,0.6748,0.699,0.7138,0.7091
+displaced_people_and_evacuations,0.8702,0.8812,0.8954,0.8909
+infrastructure_and_utility_damage,0.799,0.8084,0.8222,0.8221
+injured_or_dead_people,0.9026,0.9263,0.9338,0.9298
+missing_or_found_people,0.7162,0.7843,0.7859,0.8022
+not_humanitarian,0.5906,0.614,0.6231,0.6227
+other_relevant_information,0.5318,0.5278,0.5633,0.5715
+requests_or_urgent_needs,0.5517,0.5868,0.6182,0.615
+rescue_volunteering_or_donation_effort,0.8494,0.8591,0.8815,0.8813
+sympathy_and_support,0.8166,0.8236,0.8418,0.8438
