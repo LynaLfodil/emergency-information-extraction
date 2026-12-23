@@ -9,8 +9,10 @@ comparison, priority safety, confusion matrix, and the manual error analysis.
 import glob
 import html
 import os
+from pathlib import Path
 import re
 import sys
+import traceback
 
 import altair as alt
 import numpy as np
@@ -69,11 +71,39 @@ def clean_text(t):
     return re.sub(r"\s+", " ", t).strip()
 
 
+def _resolve_hf_model_and_token():
+    model_source = HF_MODEL
+    hf_token = os.environ.get("HF_TOKEN")
+    try:
+        secret_model = st.secrets.get("HF_MODEL")
+        if secret_model:
+            model_source = secret_model
+    except Exception:
+        pass
+    try:
+        secret_token = st.secrets.get("HF_TOKEN")
+        if secret_token:
+            hf_token = secret_token
+    except Exception:
+        pass
+    return model_source, hf_token
+
+
 @st.cache_resource(show_spinner="Loading the RoBERTa model (about a minute the first time)...")
 def load_classifier():
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(HF_MODEL)
-    model = AutoModelForSequenceClassification.from_pretrained(HF_MODEL)
+
+    model_source, hf_token = _resolve_hf_model_and_token()
+    if not model_source:
+        raise ValueError("HF_MODEL is empty or None.")
+
+    local_dir = Path(model_source)
+    if local_dir.exists() and local_dir.is_dir() and not any(local_dir.iterdir()):
+        raise FileNotFoundError(f"Model directory is empty: {local_dir}")
+
+    kwargs = {"token": hf_token} if hf_token else {}
+    tok = AutoTokenizer.from_pretrained(model_source, **kwargs)
+    model = AutoModelForSequenceClassification.from_pretrained(model_source, **kwargs)
     model.eval()
     return tok, model
 
@@ -201,16 +231,29 @@ with tab_try:
         col.button(name, on_click=set_example, args=(name,), key=f"ex_{name}")
     user_text = st.text_area("Message", key="user_msg", height=120,
                              placeholder="Example: Our village is flooded and we need help evacuating.")
-    if st.button("Classify", type="primary"):
+    col_btn, col_clr = st.columns([1, 1])
+    run_classify = col_btn.button("Classify", type="primary")
+    if col_clr.button("Clear model cache"):
+        st.cache_resource.clear()
+        st.success("Cleared cached RoBERTa model.")
+    if run_classify:
+        active_model, active_token = _resolve_hf_model_and_token()
         if not user_text.strip():
             st.warning("Enter a message first.")
-        elif HF_MODEL.startswith("YOUR_HF_USERNAME"):
+        elif active_model.startswith("YOUR_HF_USERNAME"):
             st.info("The model is not connected yet: set HF_MODEL to your Hugging Face repository.")
         else:
             try:
                 top = classify(user_text)
             except Exception as exc:
-                st.error(f"The model could not be loaded or run: {exc}")
+                st.error(f"The model could not be loaded or run: {type(exc).__name__}: {exc}")
+                with st.expander("Traceback & debug info"):
+                    st.code(traceback.format_exc())
+                    st.write({
+                        "HF_MODEL": active_model,
+                        "HF_TOKEN_set": bool(active_token),
+                        "RES_exists": os.path.isdir(RES),
+                    })
             else:
                 label, prob = top[0]
                 prio = PRIORITY_MAP.get(label, "normal")
@@ -261,7 +304,7 @@ with tab_q:
         batch = batch[batch["priority"] == prio_filter]
     batch = batch[batch["score"].fillna(1.0) >= min_score]
 
-    same = cats.loc[batch["tweet_id"]].eq(batch["prediction"].values, axis=0).sum(axis=1)
+    same = cats.reindex(batch["tweet_id"]).eq(batch["prediction"].values, axis=0).sum(axis=1)
     batch["agree"] = same.values
     batch["rank"] = batch["priority"].map({"high": 0, "normal": 1})
     batch = batch.sort_values(["rank", "score"], ascending=[True, False])
