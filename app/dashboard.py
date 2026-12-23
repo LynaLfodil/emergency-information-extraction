@@ -438,7 +438,6 @@ with tab_cm:
     ct = pd.crosstab(v["class_label"], v["prediction"], normalize="index")
     ct = ct.reindex(index=sorted(ct.index), columns=sorted(ct.index), fill_value=0)
     long = ct.reset_index().melt("class_label", var_name="predicted", value_name="share")
-    long["text_color"] = np.where(long["share"] > 0.5, "black", "white")
     heat = alt.Chart(long).mark_rect().encode(
         x=alt.X("predicted:N", title="Predicted category", axis=alt.Axis(labelLimit=380)),
         y=alt.Y("class_label:N", title="True category", axis=alt.Axis(labelLimit=380)),
@@ -448,8 +447,8 @@ with tab_cm:
     txt = alt.Chart(long).mark_text(fontSize=11).encode(
         x="predicted:N", y="class_label:N",
         text=alt.Text("share:Q", format=".2f"),
-        color=alt.Color("text_color:N", scale=None))
-    st.altair_chart((heat + txt).properties(width=600, height=560), width="content")
+        color=alt.condition(alt.datum.share > 0.5, alt.value("black"), alt.value("white")))
+    st.altair_chart((heat + txt).properties(height=560), width="stretch")
     st.caption("Each row sums to 1: the share of true messages of that category "
                "that the model assigned to each predicted category. "
                + ("Shown for the seed-42 run." if MODELS[cm_name] in ("bertweet", "roberta") else ""))
