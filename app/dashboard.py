@@ -43,6 +43,7 @@ PRIO_COLORS = alt.Scale(domain=["high", "normal"], range=["#d62728", "#2ca02c"])
 # Fine-tuned RoBERTa (seed 42) stored on the Hugging Face Hub. Set it to your own
 # repository, or define HF_MODEL in the app's secrets / environment.
 HF_MODEL = os.environ.get("HF_MODEL", "bread0101010/humaid-roberta-seed42")
+HF_SUBFOLDER = os.environ.get("HF_SUBFOLDER", "seed_42")  # folder inside the repo
 BASE_TOKENIZER = "roberta-base"  # fine-tuning does not change the tokenizer
 MAX_LENGTH = 64  # same maximum length as in training
 
@@ -102,14 +103,16 @@ def load_classifier():
     if local_dir.exists() and local_dir.is_dir() and not any(local_dir.iterdir()):
         raise FileNotFoundError(f"Model directory is empty: {local_dir}")
 
-    kwargs = {"token": hf_token} if hf_token else {}
+    kwargs = {"subfolder": HF_SUBFOLDER}
+    if hf_token:
+        kwargs["token"] = hf_token
     try:
         # Use the tokenizer saved with the model if it is complete...
         tok = AutoTokenizer.from_pretrained(model_source, use_fast=True, **kwargs)
     except Exception:
         # ...otherwise fall back to the original roberta-base tokenizer
         # (fine-tuning does not change it).
-        tok = AutoTokenizer.from_pretrained(BASE_TOKENIZER, **kwargs)
+        tok = AutoTokenizer.from_pretrained(BASE_TOKENIZER)
 
     model = AutoModelForSequenceClassification.from_pretrained(model_source, **kwargs)
     model.eval()
