@@ -449,7 +449,7 @@ with tab_cm:
         x="predicted:N", y="class_label:N",
         text=alt.Text("share:Q", format=".2f"),
         color=alt.Color("text_color:N", scale=None))
-    st.altair_chart((heat + txt).properties(height=560), width="stretch")
+    st.altair_chart((heat + txt).properties(width=600, height=560), width="content")
     st.caption("Each row sums to 1: the share of true messages of that category "
                "that the model assigned to each predicted category. "
                + ("Shown for the seed-42 run." if MODELS[cm_name] in ("bertweet", "roberta") else ""))
