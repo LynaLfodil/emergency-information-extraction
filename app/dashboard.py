@@ -1,3 +1,4 @@
+```python
 """Crisis Message Dashboard (Member 4).
 
 Run from the repository root:
@@ -102,7 +103,14 @@ def load_classifier():
         raise FileNotFoundError(f"Model directory is empty: {local_dir}")
 
     kwargs = {"token": hf_token} if hf_token else {}
-    tok = AutoTokenizer.from_pretrained(model_source, **kwargs)
+    try:
+        tok = AutoTokenizer.from_pretrained(model_source, use_fast=True, **kwargs)
+    except TypeError as exc:
+        raise RuntimeError(
+            f"Tokenizer files are incomplete on '{model_source}' "
+            "(missing vocab.json / merges.txt or tokenizer.json)."
+        ) from exc
+
     model = AutoModelForSequenceClassification.from_pretrained(model_source, **kwargs)
     model.eval()
     return tok, model
@@ -485,3 +493,5 @@ with tab_err:
             width="stretch", hide_index=True, height=420,
             column_config={"Message": st.column_config.TextColumn(width="large"),
                            "comment": st.column_config.TextColumn("Comment", width="large")})
+
+```
