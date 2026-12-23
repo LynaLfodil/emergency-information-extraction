@@ -1,0 +1,171 @@
+% Member 4 sections: Related Work (urgency), Results, Analysis, Limitations, Dashboard.
+% Needs: \usepackage{booktabs} and \usepackage{graphicx} in the main file.
+% Figures are in figures/.
+
+%% ------------------------------------------------------------------
+\subsection{Urgency and Multi-label Crisis Classification}
+\label{sec:rw-urgency}
+
+Most crisis-tweet classifiers, including ours, assign each message one humanitarian category. Several lines of work go further and model how urgent a message is or how its labels relate to each other.
+The TREC Incident Streams (TREC-IS) track asks systems to label each tweet with an information type and to estimate its priority on four levels (critical, high, medium, low) \citep{mccreadie2019trecis}.
+\citet{wang2021multitask} fine-tune BERT-style encoders and a T5 model jointly on both tasks and report better information-type and priority scores than the other participating runs in TREC-IS 2020-B.
+\citet{meunier-etal-2025-crisists} introduce CrisisTS, a French and English dataset for urgency classification in which crisis tweets are aligned with meteorological time series; their experiments show that fusing the two modalities outperforms text-only models.
+\citet{li2025htcnnattn} propose HTCNN-Attn, a hierarchical multi-label model with a three-level label tree (disaster-related or not, five mid-level categories, 35 fine-grained labels) that combines a Transformer encoder, CNN layers, and a hierarchical loss. They evaluate it on the Appen and HumAID data and test cross-event generalization on CrisisBench.
+Unlike TREC-IS and CrisisTS, HumAID has no human urgency labels, so we derive a high/normal priority from the humanitarian category and treat it as a proxy (Section~\ref{sec:limitations}).
+
+%% ------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+All models are evaluated on the HumAID test split, which contains 15,159 messages from 19 events. We report Accuracy, macro precision, macro recall, Macro-F1 (our main metric), and Weighted-F1. SVM and DistilBERT are single runs; BERTweet and RoBERTa are means over three random seeds.
+
+\paragraph{Category classification.}
+Table~\ref{tab:main} shows the results on the 10 humanitarian categories. BERTweet and RoBERTa are the strongest models, with Macro-F1 of 0.7679 and 0.7688, followed by DistilBERT (0.7511) and the linear SVM (0.7303). RoBERTa is 3.9 points above the SVM and 1.8 points above DistilBERT in Macro-F1. The gap between BERTweet and RoBERTa (0.0009) is smaller than the seed-to-seed standard deviation of RoBERTa (0.0021), so we do not rank these two models. All standard deviations over seeds are below 0.005.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Acc. & Macro-P & Macro-R & Macro-F1 & Weighted-F1 \\
+\midrule
+SVM (TF-IDF)  & 0.7541 & 0.7190 & 0.7447 & 0.7303 & 0.7515 \\
+DistilBERT    & 0.7663 & 0.7328 & 0.7761 & 0.7511 & 0.7634 \\
+BERTweet      & 0.7885 & 0.7699 & 0.7683 & 0.7679 & 0.7832 \\
+RoBERTa       & \textbf{0.7889} & \textbf{0.7700} & 0.7702 & \textbf{0.7688} & \textbf{0.7836} \\
+\bottomrule
+\end{tabular}
+\caption{Category classification on the test set (10 categories). BERTweet and RoBERTa: mean of 3 seeds.}
+\label{tab:main}
+\end{table}
+
+\paragraph{Per-category scores.}
+Table~\ref{tab:perclass} gives the F1 of each category. \textit{Injured or dead people} is the easiest category (0.90 to 0.93). The hardest are \textit{other relevant information} (0.53 to 0.57), \textit{requests or urgent needs} (0.55 to 0.62), and \textit{not humanitarian} (0.59 to 0.62). Pre-trained transformers help most on \textit{missing or found people}, from 0.7162 (SVM) to 0.8022 (RoBERTa), but this category has only 72 test messages, so the estimate is noisy. \textit{Requests or urgent needs} is one of the four categories mapped to high priority, and its F1 stays below 0.62 for every model.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+Category & SVM & DistilBERT & BERTweet & RoBERTa \\
+\midrule
+caution and advice               & 0.675 & 0.699 & 0.714 & 0.709 \\
+displaced people, evacuations    & 0.870 & 0.881 & 0.895 & 0.891 \\
+infrastructure, utility damage   & 0.799 & 0.808 & 0.822 & 0.822 \\
+injured or dead people           & 0.903 & 0.926 & 0.934 & 0.930 \\
+missing or found people          & 0.716 & 0.784 & 0.786 & 0.802 \\
+not humanitarian                 & 0.591 & 0.614 & 0.623 & 0.623 \\
+other relevant information       & 0.532 & 0.528 & 0.563 & 0.571 \\
+requests or urgent needs         & 0.552 & 0.587 & 0.618 & 0.615 \\
+rescue, volunteering, donation   & 0.849 & 0.859 & 0.882 & 0.881 \\
+sympathy and support             & 0.817 & 0.824 & 0.842 & 0.844 \\
+\bottomrule
+\end{tabular}
+\caption{F1 per category on the test set.}
+\label{tab:perclass}
+\end{table}
+
+\paragraph{Confusion matrices.}
+Figure~\ref{fig:cm} shows the row-normalized confusion matrices (seed 42 for BERTweet and RoBERTa). The largest confusions are the same for the models we checked (SVM, DistilBERT, BERTweet): \textit{requests or urgent needs} is predicted as \textit{rescue, volunteering, or donation effort} for 14 to 25\% of its messages, \textit{not humanitarian} and \textit{other relevant information} are confused in both directions (12 to 23\%), and \textit{caution and advice} is often predicted as \textit{other relevant information} (12 to 16\%). The first confusion moves a high-priority message to normal priority.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/cm_svm.png}
+\includegraphics[width=0.49\textwidth]{figures/cm_distilbert.png}
+\par
+\includegraphics[width=0.49\textwidth]{figures/cm_bertweet.png}
+\includegraphics[width=0.49\textwidth]{figures/cm_roberta.png}
+\caption{Row-normalized confusion matrices: SVM, DistilBERT, BERTweet, RoBERTa (top left to bottom right).}
+\label{fig:cm}
+\end{figure*}
+
+\paragraph{Priority.}
+We map each category to high or normal priority (Section~\ref{sec:limitations}) and evaluate this two-class output separately. In the test set, 2,830 messages (18.7\%) have high priority. Table~\ref{tab:prio} shows that accuracy is between 0.937 and 0.953. DistilBERT finds the most high-priority messages (recall 0.9071, so 9.3\% of them are ranked as normal), while BERTweet has the highest precision (0.8656). SVM, BERTweet, and RoBERTa miss 12.1\%, 11.3\%, and 11.3\% of high-priority messages. In absolute numbers, SVM misses 343 high-priority messages and raises 613 false alarms, and DistilBERT misses 263 and raises 603. Averaged over seeds, BERTweet misses about 319 and raises about 390, and RoBERTa misses about 321 and raises about 406.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Acc. & High-P & High-R & Macro-F1 & Weighted-F1 \\
+\midrule
+SVM (TF-IDF)  & 0.9369 & 0.8023 & 0.8788 & 0.8998 & 0.9380 \\
+DistilBERT    & 0.9429 & 0.8098 & \textbf{0.9071} & 0.9100 & 0.9441 \\
+BERTweet      & \textbf{0.9533} & \textbf{0.8656} & 0.8874 & \textbf{0.9238} & \textbf{0.9535} \\
+RoBERTa       & 0.9520 & 0.8607 & 0.8866 & 0.9219 & 0.9523 \\
+\bottomrule
+\end{tabular}
+\caption{High/normal priority proxy. High-P and High-R are precision and recall of the high class.}
+\label{tab:prio}
+\end{table}
+
+%% ------------------------------------------------------------------
+\section{Analysis}
+\label{sec:analysis}
+
+We analyzed 50 errors of RoBERTa (seed 42) by hand: 5 errors for each of the 10 true categories, so rare categories are over-represented and the counts below describe this sample, not real error rates. One annotator labeled each error with one of four types.
+
+\paragraph{Error types.}
+\textit{Overlapping categories} account for 33 of 50 errors (66\%): the message fits both the true and the predicted category. For example, a tweet announcing mandatory evacuation zones and shelter openings is labeled \textit{displaced people and evacuations} but predicted as \textit{caution and advice}. \textit{Debatable gold labels} account for 10 errors (20\%), where the reference label is doubtful and the prediction is arguably right: a joke using ``dead'' is labeled \textit{injured or dead people}, and a tweet about a store owner opening his doors to hurricane victims is labeled \textit{sympathy and support} rather than a help effort. \textit{Keyword or topic confusion} (4 errors, 8\%) happens when the model follows a word such as ``damage'' or ``death toll'' instead of the message intent. \textit{Missing context} (3 errors, 6\%) covers very short or indirect messages. In this sample, most errors therefore involve overlapping categories or doubtful labels rather than clear model mistakes.
+
+\paragraph{Effect on priority.}
+Of the 50 errors, 27 keep the same priority, 16 turn a high-priority message into a normal one (\textit{missed high}), and 7 do the opposite (\textit{false alarm}). All 5 sampled errors of \textit{displaced people and evacuations} are missed high, as are 4 of 5 for \textit{injured or dead people}, 4 of 5 for \textit{requests or urgent needs}, and 3 of 5 for \textit{missing or found people}. Ten of the 16 missed-high errors come from overlapping categories, and all 3 missing-context errors are missed high. Six of the 7 false alarms come from two confusions: donation or volunteering tweets read as requests for help (4), and sympathy tweets that mention a death toll read as injured or dead people (2).
+
+\paragraph{Comparison across models.}
+The priority results (Table~\ref{tab:prio}) and the error analysis point the same way: the mistakes that matter for urgency are mostly confusions inside the group of related categories. Models differ in how they trade missed urgent messages against false alarms: DistilBERT misses the fewest, BERTweet and RoBERTa raise fewer false alarms.
+
+\paragraph{Implication for triage.}
+A queue sorted by predicted priority should not be the only filter. Because part of the \textit{requests or urgent needs} messages is predicted as \textit{rescue, volunteering, or donation effort}, a human reviewer should also check that category when looking for unanswered requests.
+
+%% ------------------------------------------------------------------
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Priority is a proxy.}
+HumAID has no human urgency annotation. We map \textit{requests or urgent needs}, \textit{injured or dead people}, \textit{missing or found people}, and \textit{displaced people and evacuations} to high priority and the other six categories to normal. This is a design decision, not a measured urgency. We read samples from the three borderline categories: \textit{displaced people} mixes evacuation orders and shelter information with comments and fundraising, \textit{infrastructure damage} mostly describes damage, and \textit{caution and advice} contains official warnings, which can be time-critical but are mapped to normal. Datasets with real urgency labels, such as TREC-IS and CrisisTS, would allow a proper evaluation.
+
+\paragraph{Data.}
+The HumAID annotation has 11 categories, but the released train, dev, and test splits we use contain 10 (\textit{don't know or can't judge} is absent). The test set has 15,159 messages. \textit{Missing or found people} has only 72 test messages, so its scores are unstable. We use one test split, three seeds for the two transformers, and no significance tests.
+
+\paragraph{Error analysis.}
+The 50 errors come from one model (RoBERTa, seed 42), are stratified by true category, and were labeled by one annotator, so there is no agreement measure. The four error types are our own categories.
+
+\paragraph{Evaluation details.}
+BERTweet and RoBERTa metrics are means over seeds, while the confusion matrices show one run (seed 42).
+
+\paragraph{Dashboard.}
+The dashboard replays predictions computed beforehand on test messages to simulate an incoming stream; it does not run the models on new text. BERTweet and RoBERTa export no probabilities, so the dashboard shows the share of seeds that agree, which is not a calibrated confidence.
+
+%% ------------------------------------------------------------------
+\section{Dashboard}
+\label{sec:dashboard}
+
+We built a Streamlit dashboard (\path{app/dashboard.py}, started with \path{streamlit run app/dashboard.py}) that shows how the classifiers could support a human reviewer. It reads the stored test predictions of the four models.
+
+\paragraph{Message queue.}
+A batch of test messages (default 50) is shown as an incoming stream. Each row has the message, the predicted humanitarian category, the priority (high or normal, from the mapping above), a score, the event, and the number of models (out of four) that predict the same category. Rows are sorted with high priority first and, within each priority, by decreasing score. The score is the model probability for SVM and DistilBERT and the seed agreement for BERTweet and RoBERTa. The user can switch the model, filter by event, priority, and minimum score, load a new batch, and show the true category next to the prediction.
+
+\paragraph{Analysis tabs.}
+Four further tabs support this paper's analysis: a model comparison (Table~\ref{tab:main} and per-category F1 as charts), a priority tab (missed high-priority messages versus false alarms per model, and the share of high-priority messages per event), an interactive confusion matrix per model, and the 50 manually analyzed errors with filters and comments. Figures~\ref{fig:dashboard} to~\ref{fig:dash-err} show three of these views.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/dashboard_queue.png}
+\caption{Message queue tab (RoBERTa, batch of 50): filters, numbers of high and normal priority messages, and predicted categories.}
+\label{fig:dashboard}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/dashboard_priority.png}
+\caption{Priority tab: high/normal metrics, then missed high-priority messages (dark red) and false alarms (light red) per model.}
+\label{fig:dash-prio}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/dashboard_errors.png}
+\caption{Error analysis tab: error types and their effect on priority for the 50 reviewed errors.}
+\label{fig:dash-err}
+\end{figure}
+
