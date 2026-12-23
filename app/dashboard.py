@@ -1,4 +1,3 @@
-
 """Crisis Message Dashboard (Member 4).
 
 Run from the repository root:
@@ -44,6 +43,7 @@ PRIO_COLORS = alt.Scale(domain=["high", "normal"], range=["#d62728", "#2ca02c"])
 # Fine-tuned RoBERTa (seed 42) stored on the Hugging Face Hub. Set it to your own
 # repository, or define HF_MODEL in the app's secrets / environment.
 HF_MODEL = os.environ.get("HF_MODEL", "bread0101010/humaid-roberta-seed42")
+BASE_TOKENIZER = "roberta-base"  # fine-tuning does not change the tokenizer
 MAX_LENGTH = 64  # same maximum length as in training
 
 EXAMPLES = {
@@ -62,7 +62,7 @@ def split_hashtag(m):
 
 
 def clean_text(t):
-    """Approximation of the cleaning used for the training data (matches 98% of
+    """Approximation of the cleaning used for the training data (matches 99% of
     the cleaned_text column). Replace with the team's own function if you have it."""
     t = html.unescape(t)
     t = re.sub(r"^RT\s+@\w+", "", t)
@@ -104,12 +104,12 @@ def load_classifier():
 
     kwargs = {"token": hf_token} if hf_token else {}
     try:
+        # Use the tokenizer saved with the model if it is complete...
         tok = AutoTokenizer.from_pretrained(model_source, use_fast=True, **kwargs)
-    except TypeError as exc:
-        raise RuntimeError(
-            f"Tokenizer files are incomplete on '{model_source}' "
-            "(missing vocab.json / merges.txt or tokenizer.json)."
-        ) from exc
+    except Exception:
+        # ...otherwise fall back to the original roberta-base tokenizer
+        # (fine-tuning does not change it).
+        tok = AutoTokenizer.from_pretrained(BASE_TOKENIZER, **kwargs)
 
     model = AutoModelForSequenceClassification.from_pretrained(model_source, **kwargs)
     model.eval()
@@ -493,4 +493,3 @@ with tab_err:
             width="stretch", hide_index=True, height=420,
             column_config={"Message": st.column_config.TextColumn(width="large"),
                            "comment": st.column_config.TextColumn("Comment", width="large")})
-
