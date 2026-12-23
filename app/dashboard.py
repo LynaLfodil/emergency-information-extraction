@@ -1,4 +1,4 @@
-```python
+
 """Crisis Message Dashboard (Member 4).
 
 Run from the repository root:
@@ -494,4 +494,3 @@ with tab_err:
             column_config={"Message": st.column_config.TextColumn(width="large"),
                            "comment": st.column_config.TextColumn("Comment", width="large")})
 
-```
